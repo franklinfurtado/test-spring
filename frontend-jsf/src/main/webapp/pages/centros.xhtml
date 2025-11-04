@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:p="http://primefaces.org/ui"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets">
+
+<ui:composition template="/templates/layout.xhtml">
+    <ui:define name="title">Gestão de Centros</ui:define>
+    
+    <ui:define name="content">
+        <div class="card">
+            <div class="card-header">
+                <h2>Gestão de Centros de Catequese</h2>
+                <p>Gerir centros, salas e coordenadores</p>
+            </div>
+
+            <h:form id="centrosForm">
+                <p:messages id="messages" showDetail="true" closable="true"/>
+
+                <!-- Toolbar -->
+                <p:toolbar styleClass="mb-4">
+                    <p:toolbarGroup>
+                        <p:commandButton value="Novo Centro" 
+                                       icon="pi pi-plus"
+                                       styleClass="ui-button-success"
+                                       oncomplete="PF('centroDialog').show()"
+                                       actionListener="#{centroBean.prepararNovoCentro}"
+                                       update="centroDialogForm"
+                                       process="@this"/>
+                    </p:toolbarGroup>
+                    
+                    <p:toolbarGroup align="right">
+                        <p:inputText placeholder="Buscar por nome..." 
+                                   value="#{centroBean.termoBusca}"
+                                   styleClass="mr-2"/>
+                        <p:commandButton value="Buscar" 
+                                       icon="pi pi-search"
+                                       actionListener="#{centroBean.buscarCentros}"
+                                       update="centrosTable"
+                                       process="@parent"/>
+                        <p:commandButton value="Limpar" 
+                                       icon="pi pi-refresh"
+                                       actionListener="#{centroBean.carregarCentros}"
+                                       update="centrosTable"
+                                       process="@this"
+                                       styleClass="ui-button-secondary ml-2"/>
+                    </p:toolbarGroup>
+                </p:toolbar>
+
+                <!-- Tabela de Centros -->
+                <p:dataTable id="centrosTable" 
+                           value="#{centroBean.centros}" 
+                           var="centro"
+                           paginator="true" 
+                           rows="10"
+                           paginatorPosition="bottom"
+                           emptyMessage="Nenhum centro encontrado"
+                           styleClass="centros-table">
+                    
+                    <p:column headerText="Nome" sortBy="#{centro.nome}" filterBy="#{centro.nome}">
+                        <h:outputText value="#{centro.nome}"/>
+                    </p:column>
+                    
+                    <p:column headerText="Morada" sortBy="#{centro.morada}">
+                        <h:outputText value="#{centro.morada}"/>
+                    </p:column>
+                    
+                    <p:column headerText="Data Criação" sortBy="#{centro.dataCriacao}">
+                        <h:outputText value="#{centro.dataCriacao}">
+                            <f:convertDateTime pattern="dd/MM/yyyy HH:mm"/>
+                        </h:outputText>
+                    </p:column>
+                    
+                    <p:column headerText="Estado" sortBy="#{centro.ativo}">
+                        <p:tag value="Ativo" 
+                               severity="success" 
+                               rendered="#{centro.ativo}"/>
+                        <p:tag value="Inativo" 
+                               severity="danger" 
+                               rendered="#{!centro.ativo}"/>
+                    </p:column>
+                    
+                    <p:column headerText="Ações" exportable="false" width="150">
+                        <p:commandButton icon="pi pi-pencil" 
+                                       title="Editar"
+                                       styleClass="ui-button-warning ui-button-sm mr-2"
+                                       oncomplete="PF('centroDialog').show()"
+                                       actionListener="#{centroBean.prepararEdicaoCentro(centro)}"
+                                       update="centroDialogForm"
+                                       process="@this"/>
+                        
+                        <p:commandButton icon="pi pi-trash" 
+                                       title="Desativar"
+                                       styleClass="ui-button-danger ui-button-sm"
+                                       oncomplete="PF('confirmDialog').show()"
+                                       actionListener="#{centroBean.confirmarDesativacao(centro)}"
+                                       process="@this"/>
+                    </p:column>
+                </p:dataTable>
+            </h:form>
+        </div>
+
+        <!-- Dialog para Criar/Editar Centro -->
+        <p:dialog header="#{centroBean.modoEdicao ? 'Editar Centro' : 'Novo Centro'}" 
+                  widgetVar="centroDialog" 
+                  modal="true" 
+                  width="600" 
+                  responsive="true"
+                  closeOnEscape="true">
+            
+            <h:form id="centroDialogForm">
+                <div class="p-fluid">
+                    <div class="field">
+                        <label for="nome">Nome do Centro *</label>
+                        <p:inputText id="nome" 
+                                   value="#{centroBean.novoCentro.nome}" 
+                                   required="true"
+                                   requiredMessage="Nome é obrigatório"
+                                   maxlength="100"/>
+                    </div>
+                    
+                    <div class="field">
+                        <label for="morada">Morada</label>
+                        <p:inputTextarea id="morada" 
+                                       value="#{centroBean.novoCentro.morada}" 
+                                       rows="3"
+                                       maxlength="255"/>
+                    </div>
+                    
+                    <div class="field">
+                        <label for="coordenador">Coordenador</label>
+                        <p:inputNumber id="coordenador" 
+                                     value="#{centroBean.novoCentro.coordenadorId}"
+                                     decimalPlaces="0"/>
+                        <small>ID do coordenador responsável (temporário)</small>
+                    </div>
+                </div>
+                
+                <div class="dialog-buttons">
+                    <p:commandButton value="Cancelar" 
+                                   icon="pi pi-times"
+                                   onclick="PF('centroDialog').hide()" 
+                                   styleClass="ui-button-secondary"
+                                   type="button"/>
+                    
+                    <p:commandButton value="#{centroBean.modoEdicao ? 'Atualizar' : 'Criar'}" 
+                                   icon="pi pi-check"
+                                   actionListener="#{centroBean.salvarCentro}"
+                                   update="centrosForm:messages centrosForm:centrosTable"
+                                   process="centroDialogForm"
+                                   styleClass="ui-button-primary ml-2"/>
+                </div>
+            </h:form>
+        </p:dialog>
+
+        <!-- Dialog de Confirmação -->
+        <p:confirmDialog widgetVar="confirmDialog" 
+                        message="Tem certeza que deseja desativar este centro?" 
+                        header="Confirmar Desativação" 
+                        severity="alert">
+            
+            <p:commandButton value="Sim" 
+                           icon="pi pi-check"
+                           actionListener="#{centroBean.desativarCentro}"
+                           update="centrosForm:messages centrosForm:centrosTable"
+                           oncomplete="PF('confirmDialog').hide()"
+                           styleClass="ui-button-danger"/>
+            
+            <p:commandButton value="Não" 
+                           icon="pi pi-times"
+                           onclick="PF('confirmDialog').hide()" 
+                           type="button"
+                           styleClass="ui-button-secondary"/>
+        </p:confirmDialog>
+
+        <style>
+            .card-header {
+                margin-bottom: 2rem;
+            }
+            
+            .card-header h2 {
+                color: #4A5FAD;
+                margin-bottom: 0.5rem;
+            }
+            
+            .card-header p {
+                color: #7F8C8D;
+                margin: 0;
+            }
+            
+            .centros-table .ui-datatable-thead th {
+                background: #f8f9fa;
+                color: #2C3E50;
+                font-weight: 600;
+            }
+            
+            .dialog-buttons {
+                display: flex;
+                justify-content: flex-end;
+                margin-top: 2rem;
+                padding-top: 1rem;
+                border-top: 1px solid #dee2e6;
+            }
+            
+            .field {
+                margin-bottom: 1rem;
+            }
+            
+            .field label {
+                display: block;
+                margin-bottom: 0.5rem;
+                font-weight: 600;
+                color: #2C3E50;
+            }
+            
+            .field small {
+                color: #7F8C8D;
+                font-size: 0.875rem;
+            }
+        </style>
+    </ui:define>
+</ui:composition>
+</html>

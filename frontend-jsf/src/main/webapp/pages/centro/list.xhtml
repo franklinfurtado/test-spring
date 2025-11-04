@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="http://xmlns.jcp.org/jsf/html"
+                xmlns:f="http://xmlns.jcp.org/jsf/core"
+                xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+                xmlns:p="http://primefaces.org/ui"
+                template="/WEB-INF/templates/layout.xhtml">
+
+    <ui:define name="title">Centros de Catequese</ui:define>
+
+    <ui:define name="header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h1>Centros de Catequese</h1>
+            <p:commandButton value="Novo Centro" 
+                           icon="pi pi-plus" 
+                           action="#{centroBean.openNewDialog}"
+                           update="centroDialog"
+                           oncomplete="PF('centroDialog').show()"
+                           styleClass="ui-button-success"/>
+        </div>
+    </ui:define>
+
+    <ui:define name="content">
+        
+        <h:form id="centroForm">
+            
+            <!-- Painel de Filtros -->
+            <p:panel header="Filtros de Pesquisa" styleClass="filter-panel p-mb-3" toggleable="true" collapsed="false">
+                <div class="filter-grid">
+                    <div class="form-field">
+                        <p:outputLabel for="filterNome" value="Nome do Centro:"/>
+                        <p:inputText id="filterNome" 
+                                   value="#{centroBean.filterNome}" 
+                                   placeholder="Digite o nome..."
+                                   styleClass="p-inputtext-sm"/>
+                    </div>
+                    
+                    <div class="form-field">
+                        <p:outputLabel for="filterCidade" value="Cidade:"/>
+                        <p:inputText id="filterCidade" 
+                                   value="#{centroBean.filterCidade}" 
+                                   placeholder="Digite a cidade..."
+                                   styleClass="p-inputtext-sm"/>
+                    </div>
+                    
+                    <div class="form-field">
+                        <p:outputLabel for="filterAtivo" value="Status:"/>
+                        <p:selectOneMenu id="filterAtivo" 
+                                       value="#{centroBean.filterAtivo}" 
+                                       styleClass="p-inputtext-sm">
+                            <f:selectItem itemLabel="Todos" itemValue="#{null}"/>
+                            <f:selectItem itemLabel="Ativo" itemValue="#{true}"/>
+                            <f:selectItem itemLabel="Inativo" itemValue="#{false}"/>
+                        </p:selectOneMenu>
+                    </div>
+                </div>
+                
+                <div class="filter-actions p-mt-3">
+                    <p:commandButton value="Pesquisar" 
+                                   icon="pi pi-search" 
+                                   action="#{centroBean.applyFilters}"
+                                   update="centroTable"
+                                   styleClass="ui-button-info ui-button-sm"/>
+                    <p:commandButton value="Limpar" 
+                                   icon="pi pi-times" 
+                                   action="#{centroBean.clearFilters}"
+                                   update="@form"
+                                   styleClass="ui-button-secondary ui-button-sm"
+                                   immediate="true"/>
+                </div>
+            </p:panel>
+            
+            <!-- Tabela de Centros -->
+            <div class="data-table">
+                <div class="table-header">
+                    <h3 class="table-title">Lista de Centros</h3>
+                    <div class="table-actions">
+                        <p:commandButton value="Exportar CSV" 
+                                       icon="pi pi-download" 
+                                       action="#{centroBean.exportCSV}"
+                                       styleClass="ui-button-outlined ui-button-sm"/>
+                        <p:commandButton value="Exportar PDF" 
+                                       icon="pi pi-file-pdf" 
+                                       action="#{centroBean.exportPDF}"
+                                       styleClass="ui-button-outlined ui-button-sm"/>
+                    </div>
+                </div>
+                
+                <p:dataTable id="centroTable" 
+                           value="#{centroBean.lazyModel}" 
+                           var="centro"
+                           lazy="true"
+                           paginator="true" 
+                           rows="10"
+                           rowsPerPageTemplate="5,10,15,20,25"
+                           paginatorTemplate="{CurrentPageReport} {FirstPageLink} {PreviousPageLink} {PageLinks} {NextPageLink} {LastPageLink} {RowsPerPageDropdown}"
+                           currentPageReportTemplate="Mostrando {startRecord} a {endRecord} de {totalRecords} registros"
+                           selection="#{centroBean.selectedCentro}" 
+                           selectionMode="single"
+                           rowKey="#{centro.id}"
+                           emptyMessage="Nenhum centro encontrado"
+                           styleClass="p-datatable-sm">
+                    
+                    <p:ajax event="rowSelect" listener="#{centroBean.onRowSelect}" update="tableActions"/>
+                    
+                    <p:column headerText="ID" sortBy="#{centro.id}" style="width: 80px;">
+                        <h:outputText value="#{centro.id}"/>
+                    </p:column>
+                    
+                    <p:column headerText="Nome" sortBy="#{centro.nome}" filterBy="#{centro.nome}">
+                        <h:outputText value="#{centro.nome}"/>
+                    </p:column>
+                    
+                    <p:column headerText="Endereço" sortBy="#{centro.endereco}">
+                        <h:outputText value="#{centro.endereco}"/>
+                    </p:column>
+                    
+                    <p:column headerText="Telefone" style="width: 150px;">
+                        <h:outputText value="#{centro.telefone}"/>
+                    </p:column>
+                    
+                    <p:column headerText="Responsável" sortBy="#{centro.responsavel}">
+                        <h:outputText value="#{centro.responsavel}"/>
+                    </p:column>
+                    
+                    <p:column headerText="Status" sortBy="#{centro.ativo}" style="width: 100px;">
+                        <p:tag value="#{centro.ativo ? 'Ativo' : 'Inativo'}" 
+                               severity="#{centro.ativo ? 'success' : 'danger'}"/>
+                    </p:column>
+                    
+                    <p:column headerText="Ações" style="width: 120px;">
+                        <p:commandButton icon="pi pi-pencil" 
+                                       title="Editar"
+                                       action="#{centroBean.openEditDialog}"
+                                       update="centroDialog"
+                                       oncomplete="PF('centroDialog').show()"
+                                       styleClass="ui-button-warning ui-button-sm ui-button-rounded">
+                            <f:setPropertyActionListener target="#{centroBean.selectedCentro}" value="#{centro}"/>
+                        </p:commandButton>
+                        
+                        <p:commandButton icon="pi pi-trash" 
+                                       title="Excluir"
+                                       action="#{centroBean.delete}"
+                                       update="centroTable"
+                                       styleClass="ui-button-danger ui-button-sm ui-button-rounded p-ml-2"
+                                       onclick="return confirm('Tem certeza que deseja excluir este centro?')">
+                            <f:setPropertyActionListener target="#{centroBean.selectedCentro}" value="#{centro}"/>
+                        </p:commandButton>
+                    </p:column>
+                </p:dataTable>
+            </div>
+            
+            <!-- Ações da Tabela -->
+            <div id="tableActions" class="p-mt-3">
+                <p:commandButton value="Editar Selecionado" 
+                               icon="pi pi-pencil" 
+                               action="#{centroBean.openEditDialog}"
+                               update="centroDialog"
+                               oncomplete="PF('centroDialog').show()"
+                               disabled="#{centroBean.selectedCentro == null}"
+                               styleClass="ui-button-warning"/>
+                
+                <p:commandButton value="Excluir Selecionado" 
+                               icon="pi pi-trash" 
+                               action="#{centroBean.delete}"
+                               update="centroTable"
+                               disabled="#{centroBean.selectedCentro == null}"
+                               styleClass="ui-button-danger p-ml-2"
+                               onclick="return confirm('Tem certeza que deseja excluir este centro?')"/>
+            </div>
+            
+        </h:form>
+        
+    </ui:define>
+
+    <ui:define name="dialogs">
+        
+        <!-- Diálogo de Edição/Criação -->
+        <p:dialog id="centroDialog" 
+                  widgetVar="centroDialog" 
+                  header="#{centroBean.editMode ? 'Editar Centro' : 'Novo Centro'}" 
+                  modal="true" 
+                  width="600" 
+                  height="500"
+                  responsive="true"
+                  closeOnEscape="true">
+            
+            <h:form id="centroDialogForm">
+                <div class="form-grid">
+                    <div class="form-field">
+                        <p:outputLabel for="nome" value="Nome do Centro:" styleClass="required"/>
+                        <p:inputText id="nome" 
+                                   value="#{centroBean.editingCentro.nome}" 
+                                   required="true"
+                                   requiredMessage="Nome é obrigatório"
+                                   maxlength="100"
+                                   styleClass="p-inputtext-lg"/>
+                        <p:message for="nome"/>
+                    </div>
+                    
+                    <div class="form-field">
+                        <p:outputLabel for="responsavel" value="Responsável:" styleClass="required"/>
+                        <p:inputText id="responsavel" 
+                                   value="#{centroBean.editingCentro.responsavel}" 
+                                   required="true"
+                                   requiredMessage="Responsável é obrigatório"
+                                   maxlength="100"/>
+                        <p:message for="responsavel"/>
+                    </div>
+                    
+                    <div class="form-field" style="grid-column: 1 / -1;">
+                        <p:outputLabel for="endereco" value="Endereço:"/>
+                        <p:inputTextarea id="endereco" 
+                                       value="#{centroBean.editingCentro.endereco}" 
+                                       rows="3"
+                                       maxlength="255"
+                                       autoResize="false"/>
+                    </div>
+                    
+                    <div class="form-field">
+                        <p:outputLabel for="telefone" value="Telefone:"/>
+                        <p:inputText id="telefone" 
+                                   value="#{centroBean.editingCentro.telefone}" 
+                                   maxlength="15"
+                                   styleClass="phone-mask"/>
+                    </div>
+                    
+                    <div class="form-field">
+                        <p:outputLabel for="email" value="E-mail:"/>
+                        <p:inputText id="email" 
+                                   value="#{centroBean.editingCentro.email}" 
+                                   maxlength="100"
+                                   styleClass="email-field"/>
+                        <p:message for="email"/>
+                    </div>
+                    
+                    <div class="form-field">
+                        <p:outputLabel for="ativo" value="Status:"/>
+                        <p:selectBooleanCheckbox id="ativo" 
+                                               value="#{centroBean.editingCentro.ativo}"/>
+                        <p:outputLabel for="ativo" value="Ativo" styleClass="p-ml-2"/>
+                    </div>
+                </div>
+                
+                <div class="form-actions">
+                    <p:commandButton value="Cancelar" 
+                                   icon="pi pi-times" 
+                                   action="#{centroBean.closeDialog}"
+                                   update="centroDialog"
+                                   oncomplete="PF('centroDialog').hide()"
+                                   styleClass="ui-button-secondary"
+                                   immediate="true"/>
+                    
+                    <p:commandButton value="Salvar" 
+                                   icon="pi pi-check" 
+                                   action="#{centroBean.save}"
+                                   update="centroForm:centroTable centroDialog"
+                                   oncomplete="if (args &amp;&amp; !args.validationFailed) PF('centroDialog').hide()"
+                                   styleClass="ui-button-success"/>
+                </div>
+            </h:form>
+            
+        </p:dialog>
+        
+    </ui:define>
+
+</ui:composition>

@@ -1,0 +1,280 @@
+package com.catequese.service;
+
+import com.catequese.dto.CentroDTO;
+import com.catequese.entity.Centro;
+import com.catequese.mapper.CentroMapper;
+import com.catequese.repository.CentroRepository;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.MockitoJUnitRunner;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+
+import javax.persistence.EntityNotFoundException;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.Assert.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+/**
+ * Testes unitários para CentroService.
+ * 
+ * @author Sistema Catequese
+ */
+@RunWith(MockitoJUnitRunner.class)
+public class CentroServiceTest {
+
+    @Mock
+    private CentroRepository centroRepository;
+
+    @Mock
+    private CentroMapper centroMapper;
+
+    @Mock
+    private AuditService auditService;
+
+    @InjectMocks
+    private CentroService centroService;
+
+    private Centro centro1;
+    private Centro centro2;
+    private CentroDTO centroDTO1;
+    private CentroDTO centroDTO2;
+
+    @Before
+    public void setUp() {
+        centro1 = new Centro("Centro São João", "Rua A, 123", 1L);
+        centro1.setId(1L);
+        centro1.setAtivo(true);
+        centro1.setSoftDelete(false);
+
+        centro2 = new Centro("Centro São Pedro", "Rua B, 456", 2L);
+        centro2.setId(2L);
+        centro2.setAtivo(true);
+        centro2.setSoftDelete(false);
+
+        centroDTO1 = new CentroDTO();
+        centroDTO1.setId(1L);
+        centroDTO1.setNome("Centro São João");
+        centroDTO1.setMorada("Rua A, 123");
+        centroDTO1.setCoordenadorId(1L);
+        centroDTO1.setAtivo(true);
+
+        centroDTO2 = new CentroDTO();
+        centroDTO2.setId(2L);
+        centroDTO2.setNome("Centro São Pedro");
+        centroDTO2.setMorada("Rua B, 456");
+        centroDTO2.setCoordenadorId(2L);
+        centroDTO2.setAtivo(true);
+    }
+
+    @Test
+    public void testListarCentros_ComPaginacao() {
+        // Given
+        Pageable pageable = PageRequest.of(0, 10);
+        List<Centro> centros = Arrays.asList(centro1, centro2);
+        Page<Centro> page = new PageImpl<>(centros, pageable, 2);
+        
+        when(centroRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(page);
+        when(centroMapper.toDTO(centro1)).thenReturn(centroDTO1);
+        when(centroMapper.toDTO(centro2)).thenReturn(centroDTO2);
+
+        // When
+        Page<CentroDTO> resultado = centroService.listarCentros(pageable, null, null, null);
+
+        // Then
+        assertEquals(2, resultado.getContent().size());
+        assertEquals("Centro São João", resultado.getContent().get(0).getNome());
+        assertEquals("Centro São Pedro", resultado.getContent().get(1).getNome());
+        verify(centroRepository, times(1)).findAll(any(Specification.class), eq(pageable));
+    }
+
+    @Test
+    public void testListarCentrosAtivos() {
+        // Given
+        List<Centro> centrosAtivos = Arrays.asList(centro1, centro2);
+        List<CentroDTO> centrosDTOAtivos = Arrays.asList(centroDTO1, centroDTO2);
+        
+        when(centroRepository.findByAtivoTrueAndSoftDeleteFalse()).thenReturn(centrosAtivos);
+        when(centroMapper.toDTOList(centrosAtivos)).thenReturn(centrosDTOAtivos);
+
+        // When
+        List<CentroDTO> resultado = centroService.listarCentrosAtivos();
+
+        // Then
+        assertEquals(2, resultado.size());
+        assertEquals("Centro São João", resultado.get(0).getNome());
+        assertEquals("Centro São Pedro", resultado.get(1).getNome());
+        verify(centroRepository, times(1)).findByAtivoTrueAndSoftDeleteFalse();
+    }
+
+    @Test
+    public void testBuscarPorId_Sucesso() {
+        // Given
+        when(centroRepository.findById(1L)).thenReturn(Optional.of(centro1));
+        when(centroMapper.toDTO(centro1)).thenReturn(centroDTO1);
+
+        // When
+        CentroDTO resultado = centroService.buscarPorId(1L);
+
+        // Then
+        assertNotNull(resultado);
+        assertEquals("Centro São João", resultado.getNome());
+        verify(centroRepository, times(1)).findById(1L);
+    }
+
+    @Test(expected = EntityNotFoundException.class)
+    public void testBuscarPorId_NaoEncontrado() {
+        // Given
+        when(centroRepository.findById(999L)).thenReturn(Optional.empty());
+
+        // When
+        centroService.buscarPorId(999L);
+
+        // Then - Exception expected
+    }
+
+    @Test(expected = EntityNotFoundException.class)
+    public void testBuscarPorId_SoftDeleted() {
+        // Given
+        centro1.setSoftDelete(true);
+        when(centroRepository.findById(1L)).thenReturn(Optional.of(centro1));
+
+        // When
+        centroService.buscarPorId(1L);
+
+        // Then - Exception expected
+    }
+
+    @Test
+    public void testCriarCentro_Sucesso() {
+        // Given
+        CentroDTO novoCentroDTO = new CentroDTO();
+        novoCentroDTO.setNome("Centro Novo");
+        novoCentroDTO.setMorada("Rua C, 789");
+        novoCentroDTO.setCoordenadorId(3L);
+
+        Centro novoCentro = new Centro("Centro Novo", "Rua C, 789", 3L);
+        novoCentro.setId(3L);
+
+        when(centroRepository.existsByNomeIgnoreCaseAndSoftDeleteFalse("Centro Novo")).thenReturn(false);
+        when(centroMapper.toEntity(novoCentroDTO)).thenReturn(novoCentro);
+        when(centroRepository.save(any(Centro.class))).thenReturn(novoCentro);
+        when(centroMapper.toDTO(novoCentro)).thenReturn(novoCentroDTO);
+
+        // When
+        CentroDTO resultado = centroService.criarCentro(novoCentroDTO);
+
+        // Then
+        assertNotNull(resultado);
+        assertEquals("Centro Novo", resultado.getNome());
+        verify(centroRepository, times(1)).existsByNomeIgnoreCaseAndSoftDeleteFalse("Centro Novo");
+        verify(centroRepository, times(1)).save(any(Centro.class));
+        verify(auditService, times(1)).logCreate(eq("Centro"), eq(3L), any(Centro.class));
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testCriarCentro_NomeDuplicado() {
+        // Given
+        CentroDTO novoCentroDTO = new CentroDTO();
+        novoCentroDTO.setNome("Centro São João");
+        
+        when(centroRepository.existsByNomeIgnoreCaseAndSoftDeleteFalse("Centro São João")).thenReturn(true);
+
+        // When
+        centroService.criarCentro(novoCentroDTO);
+
+        // Then - Exception expected
+    }
+
+    @Test
+    public void testAtualizarCentro_Sucesso() {
+        // Given
+        CentroDTO centroAtualizadoDTO = new CentroDTO();
+        centroAtualizadoDTO.setNome("Centro São João Atualizado");
+        centroAtualizadoDTO.setMorada("Nova Rua, 123");
+        centroAtualizadoDTO.setCoordenadorId(1L);
+
+        when(centroRepository.findById(1L)).thenReturn(Optional.of(centro1));
+        when(centroRepository.existsByNomeIgnoreCaseAndIdNotAndSoftDeleteFalse("Centro São João Atualizado", 1L))
+                .thenReturn(false);
+        when(centroRepository.save(any(Centro.class))).thenReturn(centro1);
+        when(centroMapper.toDTO(centro1)).thenReturn(centroAtualizadoDTO);
+
+        // When
+        CentroDTO resultado = centroService.atualizarCentro(1L, centroAtualizadoDTO);
+
+        // Then
+        assertNotNull(resultado);
+        verify(centroRepository, times(1)).findById(1L);
+        verify(centroRepository, times(1)).save(centro1);
+        verify(centroMapper, times(1)).updateEntityFromDTO(centroAtualizadoDTO, centro1);
+        verify(auditService, times(1)).logUpdate(eq("Centro"), eq(1L), any(Centro.class), any(Centro.class));
+    }
+
+    @Test
+    public void testDesativarCentro_Sucesso() {
+        // Given
+        when(centroRepository.findById(1L)).thenReturn(Optional.of(centro1));
+        when(centroRepository.save(any(Centro.class))).thenReturn(centro1);
+
+        // When
+        centroService.desativarCentro(1L);
+
+        // Then
+        assertTrue(centro1.getSoftDelete());
+        verify(centroRepository, times(1)).findById(1L);
+        verify(centroRepository, times(1)).save(centro1);
+        verify(auditService, times(1)).logDelete(eq("Centro"), eq(1L), any(Centro.class));
+    }
+
+    @Test
+    public void testBuscarPorCoordenador() {
+        // Given
+        List<Centro> centrosDoCoordenador = Arrays.asList(centro1);
+        List<CentroDTO> centrosDTODoCoordenador = Arrays.asList(centroDTO1);
+        
+        when(centroRepository.findByCoordenadorIdAndAtivoTrueAndSoftDeleteFalse(1L)).thenReturn(centrosDoCoordenador);
+        when(centroMapper.toDTOList(centrosDoCoordenador)).thenReturn(centrosDTODoCoordenador);
+
+        // When
+        List<CentroDTO> resultado = centroService.buscarPorCoordenador(1L);
+
+        // Then
+        assertEquals(1, resultado.size());
+        assertEquals("Centro São João", resultado.get(0).getNome());
+        verify(centroRepository, times(1)).findByCoordenadorIdAndAtivoTrueAndSoftDeleteFalse(1L);
+    }
+
+    @Test
+    public void testBuscarCentrosComEstatisticas() {
+        // Given
+        Object[] estatisticas = {1L, "Centro São João", "Rua A, 123", "213456789", "saojoao@paroquia.pt", 
+                               1L, "Coordenador", true, null, null, 2L, 3L, 25L};
+        List<Object[]> resultados = Arrays.asList(estatisticas);
+        
+        when(centroRepository.findCentrosWithStatistics()).thenReturn(resultados);
+
+        // When
+        List<CentroDTO> resultado = centroService.buscarCentrosComEstatisticas();
+
+        // Then
+        assertEquals(1, resultado.size());
+        CentroDTO centroComEstatisticas = resultado.get(0);
+        assertEquals("Centro São João", centroComEstatisticas.getNome());
+        assertEquals(Integer.valueOf(2), centroComEstatisticas.getTotalSalas());
+        assertEquals(Integer.valueOf(3), centroComEstatisticas.getTotalTurmas());
+        assertEquals(Integer.valueOf(25), centroComEstatisticas.getTotalCatecumenos());
+        verify(centroRepository, times(1)).findCentrosWithStatistics();
+    }
+}

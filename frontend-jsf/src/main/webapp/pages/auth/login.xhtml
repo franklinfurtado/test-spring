@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+      xmlns:p="http://primefaces.org/ui">
+
+<h:head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Login - Sistema de Gestão de Catequese</title>
+    
+    <!-- PrimeFaces Theme -->
+    <h:outputStylesheet name="primefaces-saga/theme.css" library="primefaces-themes"/>
+    
+    <!-- Custom CSS -->
+    <h:outputStylesheet name="css/app.css"/>
+    
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .login-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            padding: 3rem;
+            width: 100%;
+            max-width: 400px;
+        }
+        
+        .login-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        
+        .login-header h1 {
+            color: #2c3e50;
+            font-size: 2rem;
+            font-weight: 300;
+            margin-bottom: 0.5rem;
+        }
+        
+        .login-header p {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+        
+        .login-form .form-field {
+            margin-bottom: 1.5rem;
+        }
+        
+        .login-form label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #2c3e50;
+            font-weight: 500;
+        }
+        
+        .login-form .ui-inputtext {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #ecf0f1;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        
+        .login-form .ui-inputtext:focus {
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+        
+        .login-button {
+            width: 100%;
+            padding: 0.75rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 6px;
+            margin-top: 1rem;
+        }
+        
+        .login-footer {
+            text-align: center;
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 1px solid #ecf0f1;
+        }
+        
+        .login-footer p {
+            color: #7f8c8d;
+            font-size: 0.85rem;
+        }
+        
+        .remember-me {
+            display: flex;
+            align-items: center;
+            margin: 1rem 0;
+        }
+        
+        .remember-me label {
+            margin-left: 0.5rem;
+            margin-bottom: 0;
+            font-weight: normal;
+        }
+    </style>
+</h:head>
+
+<h:body>
+    <div class="login-container">
+        <div class="login-header">
+            <h1>
+                <i class="pi pi-home" style="color: #3498db;"></i>
+                Catequese
+            </h1>
+            <p>Sistema de Gestão de Catequese</p>
+        </div>
+        
+        <h:form styleClass="login-form">
+            <p:messages showDetail="false" closable="true"/>
+            
+            <div class="form-field">
+                <p:outputLabel for="username" value="Usuário:"/>
+                <p:inputText id="username" 
+                           value="#{loginBean.username}" 
+                           required="true"
+                           requiredMessage="Usuário é obrigatório"
+                           placeholder="Digite seu usuário"/>
+                <p:message for="username"/>
+            </div>
+            
+            <div class="form-field">
+                <p:outputLabel for="password" value="Senha:"/>
+                <p:password id="password" 
+                          value="#{loginBean.password}" 
+                          required="true"
+                          requiredMessage="Senha é obrigatória"
+                          placeholder="Digite sua senha"
+                          feedback="false"
+                          toggleMask="true"/>
+                <p:message for="password"/>
+            </div>
+            
+            <div class="remember-me">
+                <p:selectBooleanCheckbox id="rememberMe" value="#{loginBean.rememberMe}"/>
+                <p:outputLabel for="rememberMe" value="Lembrar-me"/>
+            </div>
+            
+            <p:commandButton value="Entrar" 
+                           icon="pi pi-sign-in" 
+                           action="#{loginBean.login}"
+                           update="@form"
+                           styleClass="ui-button-success login-button"/>
+            
+            <div style="text-align: center; margin-top: 1rem;">
+                <p:commandLink value="Esqueci minha senha" 
+                             action="/pages/auth/forgot-password?faces-redirect=true"
+                             styleClass="ui-button-text"/>
+            </div>
+        </h:form>
+        
+        <div class="login-footer">
+            <p>© 2024 Sistema de Gestão de Catequese</p>
+            <p>Versão 1.0.0</p>
+        </div>
+    </div>
+    
+    <!-- JavaScript -->
+    <h:outputScript name="js/app.js"/>
+    
+    <script>
+        // Auto-focus no campo de usuário
+        document.addEventListener('DOMContentLoaded', function() {
+            var usernameField = document.querySelector('input[id$="username"]');
+            if (usernameField) {
+                usernameField.focus();
+            }
+        });
+        
+        // Submeter form com Enter
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                var loginButton = document.querySelector('button[id$="loginButton"]');
+                if (loginButton) {
+                    loginButton.click();
+                }
+            }
+        });
+    </script>
+</h:body>
+</html>

@@ -1,0 +1,290 @@
+package com.catequese.service;
+
+import com.catequese.entity.*;
+import com.catequese.repository.MatriculaRepository;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.MockitoJUnitRunner;
+
+import javax.persistence.EntityNotFoundException;
+import java.time.LocalDate;
+import java.util.Optional;
+
+import static org.junit.Assert.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+/**
+ * Testes unitários para MatriculaService.
+ * 
+ * @author Sistema Catequese
+ */
+@RunWith(MockitoJUnitRunner.class)
+public class MatriculaServiceTest {
+
+    @Mock
+    private MatriculaRepository matriculaRepository;
+
+    @Mock
+    private AuditService auditService;
+
+    @InjectMocks
+    private MatriculaService matriculaService;
+
+    private Catecumeno catecumeno;
+    private Etapa etapa;
+    private AnoLetivo anoLetivo;
+    private Centro centro;
+    private Matricula matricula;
+
+    @Before
+    public void setUp() {
+        // Catecúmeno de 9 anos
+        catecumeno = new Catecumeno();
+        catecumeno.setId(1L);
+        catecumeno.setNome("João Silva");
+        catecumeno.setDataNascimento(LocalDate.now().minusYears(9));
+        catecumeno.setGenero(Catecumeno.Genero.M);
+        catecumeno.setEncarregadoNome("Maria Silva");
+        catecumeno.setEncarregadoTelefone("912345678");
+        catecumeno.setEncarregadoRelacao(Catecumeno.RelacaoEncarregado.MAE);
+
+        // Etapa Primeira Comunhão (8-10 anos)
+        etapa = new Etapa();
+        etapa.setId(1L);
+        etapa.setNome("Primeira Comunhão");
+        etapa.setIdadeMinima(8);
+        etapa.setIdadeMaxima(10);
+        etapa.setOrdemSequencial(2);
+
+        // Ano letivo ativo
+        anoLetivo = new AnoLetivo();
+        anoLetivo.setId(1L);
+        anoLetivo.setAnoInicio(2024);
+        anoLetivo.setAnoFim(2025);
+        anoLetivo.setAtivo(true);
+
+        // Centro
+        centro = new Centro();
+        centro.setId(1L);
+        centro.setNome("Centro São João");
+        centro.setAtivo(true);
+
+        // Matrícula
+        matricula = new Matricula();
+        matricula.setId(1L);
+        matricula.setCatecumeno(catecumeno);
+        matricula.setEtapa(etapa);
+        matricula.setAnoLetivo(anoLetivo);
+        matricula.setCentro(centro);
+        matricula.setEstado(Matricula.EstadoMatricula.PENDENTE);
+        matricula.setSoftDelete(false);
+    }
+
+    @Test
+    public void testCriarMatricula_Sucesso() {
+        // Given
+        when(matriculaRepository.existsByCatecumenoAndAnoLetivoAndSoftDeleteFalse(catecumeno, anoLetivo))
+                .thenReturn(false);
+        when(matriculaRepository.save(any(Matricula.class))).thenReturn(matricula);
+
+        // When
+        Matricula resultado = matriculaService.criarMatricula(matricula);
+
+        // Then
+        assertNotNull(resultado);
+        assertEquals(Matricula.EstadoMatricula.PENDENTE, resultado.getEstado());
+        assertFalse(resultado.getSoftDelete());
+        verify(matriculaRepository, times(1)).save(any(Matricula.class));
+        verify(auditService, times(1)).logCreate(eq("Matricula"), eq(1L), any(Matricula.class));
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testCriarMatricula_IdadeIncompativel() {
+        // Given - Catecúmeno muito novo para a etapa
+        catecumeno.setDataNascimento(LocalDate.now().minusYears(6)); // 6 anos para etapa 8-10
+
+        // When
+        matriculaService.criarMatricula(matricula);
+
+        // Then - Exception expected
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testCriarMatricula_IdadeMuitoAlta() {
+        // Given - Catecúmeno muito velho para a etapa
+        catecumeno.setDataNascimento(LocalDate.now().minusYears(12)); // 12 anos para etapa 8-10
+
+        // When
+        matriculaService.criarMatricula(matricula);
+
+        // Then - Exception expected
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testCriarMatricula_MatriculaDuplicada() {
+        // Given
+        when(matriculaRepository.existsByCatecumenoAndAnoLetivoAndSoftDeleteFalse(catecumeno, anoLetivo))
+                .thenReturn(true);
+
+        // When
+        matriculaService.criarMatricula(matricula);
+
+        // Then - Exception expected
+    }
+
+    @Test
+    public void testCriarMatricula_EtapaIntensivo() {
+        // Given - Etapa intensiva não requer pré-requisitos
+        etapa.setNome("Confirmação Intensivo");
+        etapa.setIdadeMinima(14);
+        etapa.setIdadeMaxima(18);
+        etapa.setOrdemSequencial(4);
+        catecumeno.setDataNascimento(LocalDate.now().minusYears(15)); // 15 anos
+
+        when(matriculaRepository.existsByCatecumenoAndAnoLetivoAndSoftDeleteFalse(catecumeno, anoLetivo))
+                .thenReturn(false);
+        when(matriculaRepository.save(any(Matricula.class))).thenReturn(matricula);
+
+        // When
+        Matricula resultado = matriculaService.criarMatricula(matricula);
+
+        // Then
+        assertNotNull(resultado);
+        assertEquals(Matricula.EstadoMatricula.PENDENTE, resultado.getEstado());
+        verify(matriculaRepository, times(1)).save(any(Matricula.class));
+    }
+
+    @Test
+    public void testConfirmarMatricula_Sucesso() {
+        // Given
+        when(matriculaRepository.findById(1L)).thenReturn(Optional.of(matricula));
+        when(matriculaRepository.save(any(Matricula.class))).thenReturn(matricula);
+
+        // When
+        Matricula resultado = matriculaService.confirmarMatricula(1L);
+
+        // Then
+        assertEquals(Matricula.EstadoMatricula.CONFIRMADA, resultado.getEstado());
+        verify(matriculaRepository, times(1)).save(any(Matricula.class));
+        verify(auditService, times(1)).logUpdate(eq("Matricula"), eq(1L), any(Matricula.class), any(Matricula.class));
+    }
+
+    @Test(expected = EntityNotFoundException.class)
+    public void testConfirmarMatricula_NaoEncontrada() {
+        // Given
+        when(matriculaRepository.findById(999L)).thenReturn(Optional.empty());
+
+        // When
+        matriculaService.confirmarMatricula(999L);
+
+        // Then - Exception expected
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testConfirmarMatricula_EstadoInvalido() {
+        // Given
+        matricula.setEstado(Matricula.EstadoMatricula.ATIVA);
+        when(matriculaRepository.findById(1L)).thenReturn(Optional.of(matricula));
+
+        // When
+        matriculaService.confirmarMatricula(1L);
+
+        // Then - Exception expected
+    }
+
+    @Test
+    public void testAtivarMatricula_Sucesso() {
+        // Given
+        matricula.setEstado(Matricula.EstadoMatricula.CONFIRMADA);
+        when(matriculaRepository.findById(1L)).thenReturn(Optional.of(matricula));
+        when(matriculaRepository.save(any(Matricula.class))).thenReturn(matricula);
+
+        // When
+        Matricula resultado = matriculaService.ativarMatricula(1L);
+
+        // Then
+        assertEquals(Matricula.EstadoMatricula.ATIVA, resultado.getEstado());
+        verify(matriculaRepository, times(1)).save(any(Matricula.class));
+        verify(auditService, times(1)).logUpdate(eq("Matricula"), eq(1L), any(Matricula.class), any(Matricula.class));
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testAtivarMatricula_EstadoInvalido() {
+        // Given - Matrícula pendente não pode ser ativada diretamente
+        matricula.setEstado(Matricula.EstadoMatricula.PENDENTE);
+        when(matriculaRepository.findById(1L)).thenReturn(Optional.of(matricula));
+
+        // When
+        matriculaService.ativarMatricula(1L);
+
+        // Then - Exception expected
+    }
+
+    @Test
+    public void testProcessarPromocaoReprovacao_Aprovado() {
+        // Given
+        matricula.setEstado(Matricula.EstadoMatricula.ATIVA);
+        when(matriculaRepository.findById(1L)).thenReturn(Optional.of(matricula));
+        when(matriculaRepository.save(any(Matricula.class))).thenReturn(matricula);
+
+        // When - Taxa de presença acima de 75%
+        Matricula resultado = matriculaService.processarPromocaoReprovacao(1L, 85.0, "Excelente participação");
+
+        // Then
+        assertEquals(Matricula.EstadoMatricula.CONCLUIDA, resultado.getEstado());
+        assertTrue(resultado.getObservacoes().contains("Aprovado com 85.0% de presença"));
+        assertTrue(resultado.getObservacoes().contains("Excelente participação"));
+        verify(matriculaRepository, times(1)).save(any(Matricula.class));
+        verify(auditService, times(1)).logUpdate(eq("Matricula"), eq(1L), any(Matricula.class), any(Matricula.class));
+    }
+
+    @Test
+    public void testProcessarPromocaoReprovacao_Reprovado() {
+        // Given
+        matricula.setEstado(Matricula.EstadoMatricula.ATIVA);
+        when(matriculaRepository.findById(1L)).thenReturn(Optional.of(matricula));
+        when(matriculaRepository.save(any(Matricula.class))).thenReturn(matricula);
+
+        // When - Taxa de presença abaixo de 75%
+        Matricula resultado = matriculaService.processarPromocaoReprovacao(1L, 60.0, "Muitas faltas");
+
+        // Then
+        assertEquals(Matricula.EstadoMatricula.CANCELADA, resultado.getEstado());
+        assertTrue(resultado.getObservacoes().contains("Reprovado com 60.0% de presença"));
+        assertTrue(resultado.getObservacoes().contains("mínimo 75%"));
+        assertTrue(resultado.getObservacoes().contains("Muitas faltas"));
+        verify(matriculaRepository, times(1)).save(any(Matricula.class));
+        verify(auditService, times(1)).logUpdate(eq("Matricula"), eq(1L), any(Matricula.class), any(Matricula.class));
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testProcessarPromocaoReprovacao_EstadoInvalido() {
+        // Given - Matrícula não ativa
+        matricula.setEstado(Matricula.EstadoMatricula.PENDENTE);
+        when(matriculaRepository.findById(1L)).thenReturn(Optional.of(matricula));
+
+        // When
+        matriculaService.processarPromocaoReprovacao(1L, 85.0, "");
+
+        // Then - Exception expected
+    }
+
+    @Test
+    public void testProcessarPromocaoReprovacao_TaxaLimite() {
+        // Given
+        matricula.setEstado(Matricula.EstadoMatricula.ATIVA);
+        when(matriculaRepository.findById(1L)).thenReturn(Optional.of(matricula));
+        when(matriculaRepository.save(any(Matricula.class))).thenReturn(matricula);
+
+        // When - Taxa exatamente 75% (limite mínimo)
+        Matricula resultado = matriculaService.processarPromocaoReprovacao(1L, 75.0, null);
+
+        // Then - Deve ser aprovado
+        assertEquals(Matricula.EstadoMatricula.CONCLUIDA, resultado.getEstado());
+        assertTrue(resultado.getObservacoes().contains("Aprovado com 75.0% de presença"));
+    }
+}

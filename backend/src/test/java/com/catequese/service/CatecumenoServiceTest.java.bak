@@ -1,0 +1,349 @@
+package com.catequese.service;
+
+import com.catequese.dto.CatecumenoDTO;
+import com.catequese.entity.Catecumeno;
+import com.catequese.mapper.CatecumenoMapper;
+import com.catequese.repository.CatecumenoRepository;
+import com.catequese.specification.CatecumenoSpecification;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.MockitoJUnitRunner;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+
+import javax.persistence.EntityNotFoundException;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.Assert.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+/**
+ * Testes unitários para CatecumenoService.
+ * Testa funcionalidades de CRUD, filtros e validações.
+ * 
+ * @author Sistema Catequese
+ */
+@RunWith(MockitoJUnitRunner.class)
+public class CatecumenoServiceTest {
+
+    @Mock
+    private CatecumenoRepository catecumenoRepository;
+
+    @Mock
+    private CatecumenoMapper catecumenoMapper;
+
+    @Mock
+    private AuditService auditService;
+
+    @InjectMocks
+    private CatecumenoService catecumenoService;
+
+    private Catecumeno catecumeno1;
+    private Catecumeno catecumeno2;
+    private CatecumenoDTO catecumenoDTO1;
+    private CatecumenoDTO catecumenoDTO2;
+
+    @Before
+    public void setUp() {
+        // Catecúmeno 1 - 10 anos
+        catecumeno1 = new Catecumeno();
+        catecumeno1.setId(1L);
+        catecumeno1.setNome("João Silva");
+        catecumeno1.setDataNascimento(LocalDate.now().minusYears(10));
+        catecumeno1.setNomeEncarregado("Maria Silva");
+        catecumeno1.setEmailEncarregado("maria.silva@email.com");
+        catecumeno1.setAtivo(true);
+
+        // Catecúmeno 2 - 12 anos
+        catecumeno2 = new Catecumeno();
+        catecumeno2.setId(2L);
+        catecumeno2.setNome("Ana Santos");
+        catecumeno2.setDataNascimento(LocalDate.now().minusYears(12));
+        catecumeno2.setNomeEncarregado("Pedro Santos");
+        catecumeno2.setEmailEncarregado("pedro.santos@email.com");
+        catecumeno2.setAtivo(true);
+
+        // DTOs correspondentes
+        catecumenoDTO1 = new CatecumenoDTO();
+        catecumenoDTO1.setId(1L);
+        catecumenoDTO1.setNome("João Silva");
+        catecumenoDTO1.setDataNascimento(LocalDate.now().minusYears(10));
+        catecumenoDTO1.setNomeEncarregado("Maria Silva");
+        catecumenoDTO1.setEmailEncarregado("maria.silva@email.com");
+        catecumenoDTO1.setIdade(10);
+
+        catecumenoDTO2 = new CatecumenoDTO();
+        catecumenoDTO2.setId(2L);
+        catecumenoDTO2.setNome("Ana Santos");
+        catecumenoDTO2.setDataNascimento(LocalDate.now().minusYears(12));
+        catecumenoDTO2.setNomeEncarregado("Pedro Santos");
+        catecumenoDTO2.setEmailEncarregado("pedro.santos@email.com");
+        catecumenoDTO2.setIdade(12);
+    }
+
+    @Test
+    public void testListarComFiltros_SemFiltros() {
+        // Given
+        Pageable pageable = PageRequest.of(0, 20);
+        List<Catecumeno> catecumenos = Arrays.asList(catecumeno1, catecumeno2);
+        Page<Catecumeno> page = new PageImpl<>(catecumenos, pageable, 2);
+        
+        when(catecumenoRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(page);
+        when(catecumenoMapper.toDto(catecumeno1)).thenReturn(catecumenoDTO1);
+        when(catecumenoMapper.toDto(catecumeno2)).thenReturn(catecumenoDTO2);
+
+        // When
+        Page<CatecumenoDTO> resultado = catecumenoService.listarComFiltros(
+            null, null, null, null, null, null, pageable);
+
+        // Then
+        assertNotNull(resultado);
+        assertEquals(2, resultado.getContent().size());
+        assertEquals("João Silva", resultado.getContent().get(0).getNome());
+        assertEquals("Ana Santos", resultado.getContent().get(1).getNome());
+        verify(catecumenoRepository, times(1)).findAll(any(Specification.class), eq(pageable));
+    }
+
+    @Test
+    public void testListarComFiltros_ComFiltroNome() {
+        // Given
+        Pageable pageable = PageRequest.of(0, 20);
+        List<Catecumeno> catecumenos = Arrays.asList(catecumeno1);
+        Page<Catecumeno> page = new PageImpl<>(catecumenos, pageable, 1);
+        
+        when(catecumenoRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(page);
+        when(catecumenoMapper.toDto(catecumeno1)).thenReturn(catecumenoDTO1);
+
+        // When
+        Page<CatecumenoDTO> resultado = catecumenoService.listarComFiltros(
+            null, null, null, null, "João", null, pageable);
+
+        // Then
+        assertNotNull(resultado);
+        assertEquals(1, resultado.getContent().size());
+        assertEquals("João Silva", resultado.getContent().get(0).getNome());
+        verify(catecumenoRepository, times(1)).findAll(any(Specification.class), eq(pageable));
+    }
+
+    @Test
+    public void testListarComFiltros_ComFiltroIdade() {
+        // Given
+        Pageable pageable = PageRequest.of(0, 20);
+        List<Catecumeno> catecumenos = Arrays.asList(catecumeno1);
+        Page<Catecumeno> page = new PageImpl<>(catecumenos, pageable, 1);
+        
+        when(catecumenoRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(page);
+        when(catecumenoMapper.toDto(catecumeno1)).thenReturn(catecumenoDTO1);
+
+        // When - Filtrar catecúmenos entre 8 e 11 anos
+        Page<CatecumenoDTO> resultado = catecumenoService.listarComFiltros(
+            null, null, 8, 11, null, null, pageable);
+
+        // Then
+        assertNotNull(resultado);
+        assertEquals(1, resultado.getContent().size());
+        assertEquals(10, resultado.getContent().get(0).getIdade().intValue());
+        verify(catecumenoRepository, times(1)).findAll(any(Specification.class), eq(pageable));
+    }
+
+    @Test
+    public void testBuscarPorId_Sucesso() {
+        // Given
+        when(catecumenoRepository.findById(1L)).thenReturn(Optional.of(catecumeno1));
+        when(catecumenoMapper.toDto(catecumeno1)).thenReturn(catecumenoDTO1);
+
+        // When
+        CatecumenoDTO resultado = catecumenoService.buscarPorId(1L);
+
+        // Then
+        assertNotNull(resultado);
+        assertEquals("João Silva", resultado.getNome());
+        assertEquals(10, resultado.getIdade().intValue());
+        verify(catecumenoRepository, times(1)).findById(1L);
+        verify(catecumenoMapper, times(1)).toDto(catecumeno1);
+    }
+
+    @Test(expected = EntityNotFoundException.class)
+    public void testBuscarPorId_NaoEncontrado() {
+        // Given
+        when(catecumenoRepository.findById(999L)).thenReturn(Optional.empty());
+
+        // When
+        catecumenoService.buscarPorId(999L);
+
+        // Then - Exception expected
+    }
+
+    @Test
+    public void testCriar_Sucesso() {
+        // Given
+        CatecumenoDTO novoCatecumenoDTO = new CatecumenoDTO();
+        novoCatecumenoDTO.setNome("Pedro Costa");
+        novoCatecumenoDTO.setDataNascimento(LocalDate.now().minusYears(9));
+        novoCatecumenoDTO.setNomeEncarregado("Ana Costa");
+        novoCatecumenoDTO.setEmailEncarregado("ana.costa@email.com");
+
+        Catecumeno novoCatecumeno = new Catecumeno();
+        novoCatecumeno.setId(3L);
+        novoCatecumeno.setNome("Pedro Costa");
+        novoCatecumeno.setDataNascimento(LocalDate.now().minusYears(9));
+
+        when(catecumenoMapper.toEntity(novoCatecumenoDTO)).thenReturn(novoCatecumeno);
+        when(catecumenoRepository.save(novoCatecumeno)).thenReturn(novoCatecumeno);
+        when(catecumenoMapper.toDto(novoCatecumeno)).thenReturn(novoCatecumenoDTO);
+
+        // When
+        CatecumenoDTO resultado = catecumenoService.criar(novoCatecumenoDTO);
+
+        // Then
+        assertNotNull(resultado);
+        assertEquals("Pedro Costa", resultado.getNome());
+        verify(catecumenoRepository, times(1)).save(novoCatecumeno);
+        verify(auditService, times(1)).registrarOperacao(eq("CRIAR_CATECUMENO"), contains("Pedro Costa"));
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testCriar_DataNascimentoFutura() {
+        // Given
+        CatecumenoDTO catecumenoInvalido = new CatecumenoDTO();
+        catecumenoInvalido.setNome("Teste");
+        catecumenoInvalido.setDataNascimento(LocalDate.now().plusDays(1)); // Data futura
+        catecumenoInvalido.setNomeEncarregado("Encarregado Teste");
+
+        // When
+        catecumenoService.criar(catecumenoInvalido);
+
+        // Then - Exception expected
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testCriar_IdadeMuitoAlta() {
+        // Given
+        CatecumenoDTO catecumenoInvalido = new CatecumenoDTO();
+        catecumenoInvalido.setNome("Teste");
+        catecumenoInvalido.setDataNascimento(LocalDate.now().minusYears(30)); // 30 anos
+        catecumenoInvalido.setNomeEncarregado("Encarregado Teste");
+
+        // When
+        catecumenoService.criar(catecumenoInvalido);
+
+        // Then - Exception expected
+    }
+
+    @Test
+    public void testAtualizar_Sucesso() {
+        // Given
+        CatecumenoDTO catecumenoAtualizado = new CatecumenoDTO();
+        catecumenoAtualizado.setNome("João Silva Santos");
+        catecumenoAtualizado.setDataNascimento(LocalDate.now().minusYears(10));
+        catecumenoAtualizado.setNomeEncarregado("Maria Silva Santos");
+        catecumenoAtualizado.setEmailEncarregado("maria.santos@email.com");
+
+        when(catecumenoRepository.findById(1L)).thenReturn(Optional.of(catecumeno1));
+        when(catecumenoRepository.save(catecumeno1)).thenReturn(catecumeno1);
+        when(catecumenoMapper.toDto(catecumeno1)).thenReturn(catecumenoAtualizado);
+
+        // When
+        CatecumenoDTO resultado = catecumenoService.atualizar(1L, catecumenoAtualizado);
+
+        // Then
+        assertNotNull(resultado);
+        assertEquals("João Silva Santos", resultado.getNome());
+        verify(catecumenoRepository, times(1)).findById(1L);
+        verify(catecumenoRepository, times(1)).save(catecumeno1);
+        verify(catecumenoMapper, times(1)).updateEntityFromDto(catecumenoAtualizado, catecumeno1);
+        verify(auditService, times(1)).registrarOperacao(eq("ATUALIZAR_CATECUMENO"), 
+            contains("João Silva"), anyString(), anyString());
+    }
+
+    @Test
+    public void testRemover_Sucesso() {
+        // Given
+        when(catecumenoRepository.findById(1L)).thenReturn(Optional.of(catecumeno1));
+        when(catecumenoRepository.save(catecumeno1)).thenReturn(catecumeno1);
+
+        // When
+        catecumenoService.remover(1L);
+
+        // Then
+        assertFalse(catecumeno1.getAtivo());
+        verify(catecumenoRepository, times(1)).findById(1L);
+        verify(catecumenoRepository, times(1)).save(catecumeno1);
+        verify(auditService, times(1)).registrarOperacao(eq("REMOVER_CATECUMENO"), contains("João Silva"));
+    }
+
+    @Test
+    public void testCalcularIdade() {
+        // Given
+        LocalDate dataNascimento = LocalDate.now().minusYears(15).minusMonths(6);
+
+        // When
+        int idade = catecumenoService.calcularIdade(dataNascimento);
+
+        // Then
+        assertEquals(15, idade);
+    }
+
+    @Test
+    public void testCalcularIdade_DataNula() {
+        // When
+        int idade = catecumenoService.calcularIdade(null);
+
+        // Then
+        assertEquals(0, idade);
+    }
+
+    @Test
+    public void testPodeMatricularNaEtapa() {
+        // When
+        boolean podeMatricular = catecumenoService.podeMatricularNaEtapa(1L, 2L);
+
+        // Then
+        assertTrue(podeMatricular); // Por enquanto sempre retorna true
+    }
+
+    @Test
+    public void testValidarDadosCatecumeno_IdadeValida() {
+        // Given
+        CatecumenoDTO catecumenoValido = new CatecumenoDTO();
+        catecumenoValido.setNome("Teste");
+        catecumenoValido.setDataNascimento(LocalDate.now().minusYears(10));
+        catecumenoValido.setNomeEncarregado("Encarregado");
+
+        when(catecumenoMapper.toEntity(catecumenoValido)).thenReturn(new Catecumeno());
+        when(catecumenoRepository.save(any(Catecumeno.class))).thenReturn(new Catecumeno());
+        when(catecumenoMapper.toDto(any(Catecumeno.class))).thenReturn(catecumenoValido);
+
+        // When - Não deve lançar exceção
+        CatecumenoDTO resultado = catecumenoService.criar(catecumenoValido);
+
+        // Then
+        assertNotNull(resultado);
+        verify(catecumenoRepository, times(1)).save(any(Catecumeno.class));
+    }
+
+    @Test
+    public void testMapearComIdade() {
+        // Given
+        when(catecumenoRepository.findById(1L)).thenReturn(Optional.of(catecumeno1));
+        when(catecumenoMapper.toDto(catecumeno1)).thenReturn(catecumenoDTO1);
+
+        // When
+        CatecumenoDTO resultado = catecumenoService.buscarPorId(1L);
+
+        // Then
+        assertNotNull(resultado);
+        assertEquals(10, resultado.getIdade().intValue());
+    }
+}

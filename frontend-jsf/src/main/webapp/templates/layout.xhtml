@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:p="http://primefaces.org/ui"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets">
+
+<h:head>
+    <title><ui:insert name="title">Sistema de Gestão de Catequese</ui:insert></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <h:outputStylesheet library="css" name="layout.css"/>
+    <h:outputStylesheet library="primefaces" name="primefaces.css"/>
+</h:head>
+
+<h:body>
+    <div class="layout-wrapper">
+        <!-- Top Bar -->
+        <div class="layout-topbar">
+            <div class="topbar-left">
+                <h:link outcome="/index" styleClass="logo">
+                    <i class="pi pi-home"></i>
+                    <span>Gestão Catequese</span>
+                </h:link>
+            </div>
+            
+            <div class="topbar-right">
+                <p:menuButton value="Menu" icon="pi pi-bars" styleClass="ui-button-secondary">
+                    <p:menuitem value="Dashboard" icon="pi pi-chart-line" outcome="/pages/dashboard"/>
+                    <p:menuitem value="Centros" icon="pi pi-building" outcome="/pages/centros"/>
+                    <p:menuitem value="Catecúmenos" icon="pi pi-users" outcome="/pages/catecumenos"/>
+                    <p:separator/>
+                    <p:menuitem value="Sair" icon="pi pi-sign-out" onclick="logout()"/>
+                </p:menuButton>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="layout-sidebar">
+            <div class="sidebar-content">
+                <p:panelMenu styleClass="sidebar-menu">
+                    <p:submenu label="Gestão" icon="pi pi-cog">
+                        <p:menuitem value="Dashboard" icon="pi pi-chart-line" outcome="/pages/dashboard"/>
+                        <p:menuitem value="Centros" icon="pi pi-building" outcome="/pages/centros"/>
+                        <p:menuitem value="Salas" icon="pi pi-th-large" outcome="/pages/salas"/>
+                        <p:menuitem value="Horários" icon="pi pi-clock" outcome="/pages/horarios"/>
+                        <p:menuitem value="Etapas" icon="pi pi-list" outcome="/pages/etapas"/>
+                    </p:submenu>
+                    
+                    <p:submenu label="Catequese" icon="pi pi-users">
+                        <p:menuitem value="Catecúmenos" icon="pi pi-user" outcome="/pages/catecumenos"/>
+                        <p:menuitem value="Catequistas" icon="pi pi-user-plus" outcome="/pages/catequistas"/>
+                        <p:menuitem value="Matrículas" icon="pi pi-file-edit" outcome="/pages/matriculas"/>
+                        <p:menuitem value="Turmas" icon="pi pi-users" outcome="/pages/turmas"/>
+                    </p:submenu>
+                    
+                    <p:submenu label="Sacramentos" icon="pi pi-calendar">
+                        <p:menuitem value="Presenças" icon="pi pi-check-circle" outcome="/pages/presencas"/>
+                        <p:menuitem value="Sacramentos" icon="pi pi-star" outcome="/pages/sacramentos"/>
+                        <p:menuitem value="Calendário" icon="pi pi-calendar" outcome="/pages/calendario"/>
+                    </p:submenu>
+                    
+                    <p:submenu label="Relatórios" icon="pi pi-chart-bar">
+                        <p:menuitem value="Estatísticas" icon="pi pi-chart-pie" outcome="/pages/estatisticas"/>
+                        <p:menuitem value="Exportações" icon="pi pi-download" outcome="/pages/exportacoes"/>
+                    </p:submenu>
+                </p:panelMenu>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="layout-main">
+            <div class="layout-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb-container">
+                    <p:breadCrumb>
+                        <p:menuitem value="Início" outcome="/index"/>
+                        <ui:insert name="breadcrumb"/>
+                    </p:breadCrumb>
+                </div>
+
+                <!-- Page Content -->
+                <div class="page-content">
+                    <ui:insert name="content"/>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global Scripts -->
+    <script>
+        function logout() {
+            if (confirm('Tem certeza que deseja sair?')) {
+                window.location.href = '/index.xhtml';
+            }
+        }
+        
+        // Mobile menu toggle
+        function toggleSidebar() {
+            document.querySelector('.layout-wrapper').classList.toggle('sidebar-active');
+        }
+    </script>
+
+    <style>
+        /* Layout Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+        }
+
+        .layout-wrapper {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Top Bar */
+        .layout-topbar {
+            background: #4A5FAD;
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+
+        .logo {
+            color: white;
+            text-decoration: none;
+            font-size: 1.25rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo:hover {
+            color: #D4A574;
+        }
+
+        /* Sidebar */
+        .layout-sidebar {
+            width: 280px;
+            background: white;
+            box-shadow: 2px 0 4px rgba(0,0,0,0.1);
+            position: fixed;
+            top: 70px;
+            left: 0;
+            bottom: 0;
+            overflow-y: auto;
+            z-index: 999;
+        }
+
+        .sidebar-content {
+            padding: 1rem;
+        }
+
+        .sidebar-menu .ui-panelmenu-header {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+        }
+
+        .sidebar-menu .ui-panelmenu-content {
+            border: 1px solid #dee2e6;
+            border-top: none;
+        }
+
+        /* Main Content */
+        .layout-main {
+            margin-left: 280px;
+            margin-top: 70px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .layout-content {
+            flex: 1;
+            padding: 2rem;
+        }
+
+        .breadcrumb-container {
+            margin-bottom: 1.5rem;
+        }
+
+        .page-content {
+            background: white;
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* Card Styles */
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .layout-sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+
+            .layout-wrapper.sidebar-active .layout-sidebar {
+                transform: translateX(0);
+            }
+
+            .layout-main {
+                margin-left: 0;
+            }
+
+            .layout-content {
+                padding: 1rem;
+            }
+
+            .page-content {
+                padding: 1rem;
+            }
+        }
+
+        /* Utility Classes */
+        .mb-4 { margin-bottom: 1.5rem; }
+        .mr-2 { margin-right: 0.5rem; }
+        .ml-2 { margin-left: 0.5rem; }
+        .p-fluid .field { margin-bottom: 1rem; }
+    </style>
+</h:body>
+</html>

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+      xmlns:p="http://primefaces.org/ui">
+
+<h:head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title><ui:insert name="title">Sistema de Gestão de Catequese</ui:insert></title>
+    
+    <!-- PrimeFaces Theme -->
+    <h:outputStylesheet name="primefaces-saga/theme.css" library="primefaces-themes"/>
+    
+    <!-- Custom CSS -->
+    <h:outputStylesheet name="css/app.css"/>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="#{request.contextPath}/resources/images/favicon.ico"/>
+</h:head>
+
+<h:body styleClass="layout-wrapper">
+    
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay" style="display: none;">
+        <div class="loading-spinner">
+            <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
+            <p>Carregando...</p>
+        </div>
+    </div>
+    
+    <!-- Top Bar -->
+    <div class="layout-topbar">
+        <div class="layout-topbar-left">
+            <h:link outcome="/pages/dashboard" styleClass="layout-topbar-logo">
+                <i class="pi pi-home"></i>
+                <span>Catequese</span>
+            </h:link>
+        </div>
+        
+        <div class="layout-topbar-right">
+            <ul class="layout-topbar-menu">
+                <li>
+                    <a href="#" class="layout-topbar-button">
+                        <i class="pi pi-user"></i>
+                        <span>#{securityUtil.currentUser}</span>
+                    </a>
+                    <ul class="layout-topbar-submenu">
+                        <li>
+                            <h:link outcome="/pages/profile">
+                                <i class="pi pi-user-edit"></i>
+                                <span>Perfil</span>
+                            </h:link>
+                        </li>
+                        <li>
+                            <h:commandLink action="#{securityUtil.logout}">
+                                <i class="pi pi-sign-out"></i>
+                                <span>Sair</span>
+                            </h:commandLink>
+                        </li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+    
+    <!-- Sidebar -->
+    <div class="layout-sidebar">
+        <div class="layout-menu">
+            <ul class="layout-menu-list">
+                <li class="layout-menuitem">
+                    <h:link outcome="/pages/dashboard" styleClass="layout-menuitem-link">
+                        <i class="layout-menuitem-icon pi pi-home"></i>
+                        <span class="layout-menuitem-text">Dashboard</span>
+                    </h:link>
+                </li>
+                
+                <li class="layout-menuitem">
+                    <a href="#" class="layout-menuitem-link">
+                        <i class="layout-menuitem-icon pi pi-building"></i>
+                        <span class="layout-menuitem-text">Estrutura</span>
+                        <i class="layout-submenu-toggler pi pi-angle-down"></i>
+                    </a>
+                    <ul class="layout-submenu">
+                        <li>
+                            <h:link outcome="/pages/centro/list" styleClass="layout-menuitem-link">
+                                <span class="layout-menuitem-text">Centros</span>
+                            </h:link>
+                        </li>
+                        <li>
+                            <h:link outcome="/pages/sala/list" styleClass="layout-menuitem-link">
+                                <span class="layout-menuitem-text">Salas</span>
+                            </h:link>
+                        </li>
+                        <li>
+                            <h:link outcome="/pages/horario/list" styleClass="layout-menuitem-link">
+                                <span class="layout-menuitem-text">Horários</span>
+                            </h:link>
+                        </li>
+                    </ul>
+                </li>
+                
+                <li class="layout-menuitem">
+                    <a href="#" class="layout-menuitem-link">
+                        <i class="layout-menuitem-icon pi pi-users"></i>
+                        <span class="layout-menuitem-text">Pessoas</span>
+                        <i class="layout-submenu-toggler pi pi-angle-down"></i>
+                    </a>
+                    <ul class="layout-submenu">
+                        <li>
+                            <h:link outcome="/pages/catecumeno/list" styleClass="layout-menuitem-link">
+                                <span class="layout-menuitem-text">Catecúmenos</span>
+                            </h:link>
+                        </li>
+                        <li>
+                            <h:link outcome="/pages/catequista/list" styleClass="layout-menuitem-link">
+                                <span class="layout-menuitem-text">Catequistas</span>
+                            </h:link>
+                        </li>
+                    </ul>
+                </li>
+                
+                <li class="layout-menuitem">
+                    <a href="#" class="layout-menuitem-link">
+                        <i class="layout-menuitem-icon pi pi-book"></i>
+                        <span class="layout-menuitem-text">Formação</span>
+                        <i class="layout-submenu-toggler pi pi-angle-down"></i>
+                    </a>
+                    <ul class="layout-submenu">
+                        <li>
+                            <h:link outcome="/pages/etapa/list" styleClass="layout-menuitem-link">
+                                <span class="layout-menuitem-text">Etapas</span>
+                            </h:link>
+                        </li>
+                        <li>
+                            <h:link outcome="/pages/turma/list" styleClass="layout-menuitem-link">
+                                <span class="layout-menuitem-text">Turmas</span>
+                            </h:link>
+                        </li>
+                        <li>
+                            <h:link outcome="/pages/matricula/list" styleClass="layout-menuitem-link">
+                                <span class="layout-menuitem-text">Matrículas</span>
+                            </h:link>
+                        </li>
+                    </ul>
+                </li>
+                
+                <li class="layout-menuitem">
+                    <h:link outcome="/pages/sacramento/list" styleClass="layout-menuitem-link">
+                        <i class="layout-menuitem-icon pi pi-star"></i>
+                        <span class="layout-menuitem-text">Sacramentos</span>
+                    </h:link>
+                </li>
+                
+                <li class="layout-menuitem">
+                    <h:link outcome="/pages/relatorio/dashboard" styleClass="layout-menuitem-link">
+                        <i class="layout-menuitem-icon pi pi-chart-bar"></i>
+                        <span class="layout-menuitem-text">Relatórios</span>
+                    </h:link>
+                </li>
+                
+                <li class="layout-menuitem">
+                    <h:link outcome="/pages/admin/dashboard" styleClass="layout-menuitem-link">
+                        <i class="layout-menuitem-icon pi pi-cog"></i>
+                        <span class="layout-menuitem-text">Administração</span>
+                    </h:link>
+                </li>
+            </ul>
+        </div>
+    </div>
+    
+    <!-- Main Content -->
+    <div class="layout-main">
+        <div class="layout-content">
+            <!-- Breadcrumb -->
+            <div class="content-breadcrumb">
+                <ui:insert name="breadcrumb">
+                    <p:breadCrumb model="#{breadcrumbBean.model}" homeDisplay="text" />
+                </ui:insert>
+            </div>
+            
+            <!-- Page Header -->
+            <div class="content-header">
+                <ui:insert name="header">
+                    <h1><ui:insert name="title">Página</ui:insert></h1>
+                </ui:insert>
+            </div>
+            
+            <!-- Messages -->
+            <p:messages id="messages" showDetail="true" closable="true" />
+            
+            <!-- Page Content -->
+            <div class="content-body">
+                <ui:insert name="content">
+                    <p>Conteúdo da página</p>
+                </ui:insert>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Global Components -->
+    <ui:insert name="dialogs"/>
+    
+    <!-- JavaScript -->
+    <h:outputScript name="js/app.js"/>
+    
+    <!-- Page-specific JavaScript -->
+    <ui:insert name="scripts"/>
+    
+</h:body>
+</html>

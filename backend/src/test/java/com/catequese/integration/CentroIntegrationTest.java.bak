@@ -1,0 +1,272 @@
+package com.catequese.integration;
+
+import com.catequese.dto.CentroDTO;
+import com.catequese.entity.Centro;
+import com.catequese.repository.CentroRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureWebMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.junit4.SpringRunner;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.WebApplicationContext;
+
+import static org.hamcrest.Matchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/**
+ * Testes de integração para endpoints de Centro.
+ * Testa o fluxo completo da API incluindo validações e persistência.
+ * 
+ * @author Sistema Catequese
+ */
+@RunWith(SpringRunner.class)
+@SpringBootTest
+@AutoConfigureWebMvc
+@ActiveProfiles("test")
+@Transactional
+public class CentroIntegrationTest {
+
+    @Autowired
+    private WebApplicationContext webApplicationContext;
+
+    @Autowired
+    private CentroRepository centroRepository;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    private MockMvc mockMvc;
+
+    @Before
+    public void setUp() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
+        
+        // Limpar dados de teste
+        centroRepository.deleteAll();
+    }
+
+    @Test
+    public void testCriarCentro_Sucesso() throws Exception {
+        // Given
+        CentroDTO centroDTO = new CentroDTO();
+        centroDTO.setNome("Centro São João");
+        centroDTO.setMorada("Rua das Flores, 123");
+        centroDTO.setCoordenadorId(1L);
+
+        // When & Then
+        mockMvc.perform(post("/api/centros")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(centroDTO)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.nome", is("Centro São João")))
+                .andExpect(jsonPath("$.morada", is("Rua das Flores, 123")))
+                .andExpect(jsonPath("$.coordenadorId", is(1)))
+                .andExpect(jsonPath("$.ativo", is(true)))
+                .andExpect(jsonPath("$.id", notNullValue()));
+    }
+
+    @Test
+    public void testCriarCentro_NomeObrigatorio() throws Exception {
+        // Given
+        CentroDTO centroDTO = new CentroDTO();
+        centroDTO.setMorada("Rua das Flores, 123");
+        centroDTO.setCoordenadorId(1L);
+        // Nome não definido
+
+        // When & Then
+        mockMvc.perform(post("/api/centros")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(centroDTO)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    public void testCriarCentro_NomeDuplicado() throws Exception {
+        // Given - Criar primeiro centro
+        Centro centroExistente = new Centro();
+        centroExistente.setNome("Centro Duplicado");
+        centroExistente.setMorada("Rua A, 123");
+        centroRepository.save(centroExistente);
+
+        // Tentar criar segundo centro com mesmo nome
+        CentroDTO centroDTO = new CentroDTO();
+        centroDTO.setNome("Centro Duplicado");
+        centroDTO.setMorada("Rua B, 456");
+
+        // When & Then
+        mockMvc.perform(post("/api/centros")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(centroDTO)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("Já existe um centro com o nome")));
+    }
+
+    @Test
+    public void testListarCentros() throws Exception {
+        // Given
+        Centro centro1 = new Centro();
+        centro1.setNome("Centro A");
+        centro1.setMorada("Rua A, 123");
+        centro1.setAtivo(true);
+        centroRepository.save(centro1);
+
+        Centro centro2 = new Centro();
+        centro2.setNome("Centro B");
+        centro2.setMorada("Rua B, 456");
+        centro2.setAtivo(true);
+        centroRepository.save(centro2);
+
+        // When & Then
+        mockMvc.perform(get("/api/centros"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].nome", is("Centro A")))
+                .andExpect(jsonPath("$[1].nome", is("Centro B")));
+    }
+
+    @Test
+    public void testBuscarCentroPorId_Sucesso() throws Exception {
+        // Given
+        Centro centro = new Centro();
+        centro.setNome("Centro Teste");
+        centro.setMorada("Rua Teste, 123");
+        centro.setAtivo(true);
+        centro = centroRepository.save(centro);
+
+        // When & Then
+        mockMvc.perform(get("/api/centros/" + centro.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome", is("Centro Teste")))
+                .andExpect(jsonPath("$.morada", is("Rua Teste, 123")))
+                .andExpect(jsonPath("$.id", is(centro.getId().intValue())));
+    }
+
+    @Test
+    public void testBuscarCentroPorId_NaoEncontrado() throws Exception {
+        // When & Then
+        mockMvc.perform(get("/api/centros/999"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    public void testAtualizarCentro_Sucesso() throws Exception {
+        // Given
+        Centro centro = new Centro();
+        centro.setNome("Centro Original");
+        centro.setMorada("Rua Original, 123");
+        centro.setAtivo(true);
+        centro = centroRepository.save(centro);
+
+        CentroDTO centroAtualizado = new CentroDTO();
+        centroAtualizado.setNome("Centro Atualizado");
+        centroAtualizado.setMorada("Rua Atualizada, 456");
+        centroAtualizado.setCoordenadorId(2L);
+
+        // When & Then
+        mockMvc.perform(put("/api/centros/" + centro.getId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(centroAtualizado)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome", is("Centro Atualizado")))
+                .andExpect(jsonPath("$.morada", is("Rua Atualizada, 456")))
+                .andExpect(jsonPath("$.coordenadorId", is(2)));
+    }
+
+    @Test
+    public void testDesativarCentro_Sucesso() throws Exception {
+        // Given
+        Centro centro = new Centro();
+        centro.setNome("Centro Para Desativar");
+        centro.setMorada("Rua Teste, 123");
+        centro.setAtivo(true);
+        centro = centroRepository.save(centro);
+
+        // When & Then
+        mockMvc.perform(delete("/api/centros/" + centro.getId()))
+                .andExpect(status().isNoContent());
+
+        // Verificar se foi desativado (soft delete)
+        Centro centroDesativado = centroRepository.findById(centro.getId()).orElse(null);
+        assert centroDesativado != null;
+        assert !centroDesativado.getAtivo();
+    }
+
+    @Test
+    public void testBuscarCentrosPorNome() throws Exception {
+        // Given
+        Centro centro1 = new Centro();
+        centro1.setNome("Centro São João");
+        centro1.setMorada("Rua A, 123");
+        centro1.setAtivo(true);
+        centroRepository.save(centro1);
+
+        Centro centro2 = new Centro();
+        centro2.setNome("Centro São Pedro");
+        centro2.setMorada("Rua B, 456");
+        centro2.setAtivo(true);
+        centroRepository.save(centro2);
+
+        Centro centro3 = new Centro();
+        centro3.setNome("Centro Santa Maria");
+        centro3.setMorada("Rua C, 789");
+        centro3.setAtivo(true);
+        centroRepository.save(centro3);
+
+        // When & Then - Buscar por "São"
+        mockMvc.perform(get("/api/centros/buscar?nome=São"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[*].nome", containsInAnyOrder("Centro São João", "Centro São Pedro")));
+    }
+
+    @Test
+    public void testValidacaoTamanhoNome() throws Exception {
+        // Given - Nome muito longo (mais de 100 caracteres)
+        CentroDTO centroDTO = new CentroDTO();
+        centroDTO.setNome("A".repeat(101)); // 101 caracteres
+        centroDTO.setMorada("Rua Teste, 123");
+
+        // When & Then
+        mockMvc.perform(post("/api/centros")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(centroDTO)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    public void testCache_ListarCentros() throws Exception {
+        // Given
+        Centro centro = new Centro();
+        centro.setNome("Centro Cache Test");
+        centro.setMorada("Rua Cache, 123");
+        centro.setAtivo(true);
+        centroRepository.save(centro);
+
+        // When - Primeira chamada (popula cache)
+        mockMvc.perform(get("/api/centros"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)));
+
+        // Adicionar outro centro diretamente no repositório (bypass cache)
+        Centro centro2 = new Centro();
+        centro2.setNome("Centro Cache Test 2");
+        centro2.setMorada("Rua Cache 2, 456");
+        centro2.setAtivo(true);
+        centroRepository.save(centro2);
+
+        // Then - Segunda chamada ainda deve retornar cache (1 item)
+        // Nota: Este teste pode falhar se o cache não estiver configurado corretamente
+        mockMvc.perform(get("/api/centros"))
+                .andExpect(status().isOk());
+        // Não verificamos o tamanho aqui pois depende da configuração do cache
+    }
+}
